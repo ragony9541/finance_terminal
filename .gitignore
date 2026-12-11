@@ -1,6 +1,7 @@
-# Build outputs
+# Build & release outputs
 build/
 build-*/
+dist/
 out/
 cmake-build-*/
 

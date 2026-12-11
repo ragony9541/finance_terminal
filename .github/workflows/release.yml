@@ -1,0 +1,94 @@
+name: Release Windows (x64 & ARM64)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+            qt_host: windows
+            qt_arch: win64_msvc2022_64
+            qt_dir: msvc2022_64
+            vcvars_arch: x64
+          - arch: arm64
+            runner: windows-11-arm
+            qt_host: windows_arm64
+            qt_arch: win64_msvc2022_arm64
+            qt_dir: msvc2022_arm64
+            vcvars_arch: arm64
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6.8.3 (${{ matrix.arch }})
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: ${{ matrix.qt_host }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+          modules: qtwebsockets
+
+      - name: Configure, Build, Test & Package (${{ matrix.arch }})
+        shell: pwsh
+        run: |
+          $vsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vsWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vsPath) {
+            $vsPath = & $vsWhere -latest -products * -property installationPath
+          }
+          $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
+          $qtRoot = "${{ env.Qt6_DIR }}"
+
+          cmd /c "`"$vcvars`" ${{ matrix.vcvars_arch }} && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=`"$qtRoot`" && cmake --build build --parallel && ctest --test-dir build --output-on-failure"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $stage = "stage/FinanceTerminal-win-${{ matrix.arch }}"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "build/FinanceTerminal.exe" $stage
+          Copy-Item "README.md", "LICENSE" $stage
+
+          & "$qtRoot\bin\windeployqt.exe" --no-translations "$stage\FinanceTerminal.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+          Compress-Archive -Path "$stage\*" -DestinationPath "release-assets\FinanceTerminal-$tag-win-${{ matrix.arch }}.zip" -Force
+
+      - name: Upload build artifact (${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: FinanceTerminal-win-${{ matrix.arch }}
+          path: release-assets/*.zip
+
+  publish-release:
+    needs: build-windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
+          generate_release_notes: true
