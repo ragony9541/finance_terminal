@@ -1,0 +1,28 @@
+# Build outputs
+build/
+build-*/
+out/
+cmake-build-*/
+
+# Visual Studio / IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+
+# Binaries & artifacts
+*.exe
+*.dll
+*.pdb
+*.obj
+*.lib
+*.exp
+*.ilk
+
+# Local CMake presets / cache
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
