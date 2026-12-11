@@ -19,13 +19,11 @@ jobs:
             runner: windows-latest
             qt_host: windows
             qt_arch: win64_msvc2022_64
-            qt_dir: msvc2022_64
-            vcvars_arch: x64
+            vcvars_arch: amd64
           - arch: arm64
             runner: windows-11-arm
             qt_host: windows_arm64
             qt_arch: win64_msvc2022_arm64
-            qt_dir: msvc2022_arm64
             vcvars_arch: arm64
 
     runs-on: ${{ matrix.runner }}
@@ -33,6 +31,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup MSVC (${{ matrix.arch }})
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.vcvars_arch }}
 
       - name: Install Qt 6.8.3 (${{ matrix.arch }})
         uses: jurplel/install-qt-action@v4
@@ -46,15 +49,18 @@ jobs:
       - name: Configure, Build, Test & Package (${{ matrix.arch }})
         shell: pwsh
         run: |
-          $vsWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vsPath = & $vsWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if (-not $vsPath) {
-            $vsPath = & $vsWhere -latest -products * -property installationPath
-          }
-          $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
-          $qtRoot = "${{ env.Qt6_DIR }}"
+          $qtRoot = $env:Qt6_DIR
+          Write-Host "Qt6_DIR = $qtRoot"
 
-          cmd /c "`"$vcvars`" ${{ matrix.vcvars_arch }} && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=`"$qtRoot`" && cmake --build build --parallel && ctest --test-dir build --output-on-failure"
+          cmake -S . -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$qtRoot"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cmake --build build --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          ctest --test-dir build --output-on-failure
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $stage = "stage/FinanceTerminal-win-${{ matrix.arch }}"
