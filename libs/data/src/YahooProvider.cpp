@@ -11,6 +11,7 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QXmlStreamReader>
+#include <algorithm>
 
 namespace ft::data {
 

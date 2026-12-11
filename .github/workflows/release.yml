@@ -63,12 +63,17 @@ jobs:
           ctest --test-dir build --output-on-failure
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          $exe = Get-ChildItem -Path build -Filter "FinanceTerminal.exe" -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "FinanceTerminal.exe not found in build/" }
+
           $stage = "stage/FinanceTerminal-win-${{ matrix.arch }}"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item "build/FinanceTerminal.exe" $stage
+          Copy-Item $exe.FullName $stage
           Copy-Item "README.md", "LICENSE" $stage
 
-          & "$qtRoot\bin\windeployqt.exe" --no-translations "$stage\FinanceTerminal.exe"
+          $windeploy = (Get-Command windeployqt.exe -ErrorAction SilentlyContinue).Source
+          if (-not $windeploy) { $windeploy = Join-Path $qtRoot "bin\windeployqt.exe" }
+          & $windeploy --no-translations "$stage\FinanceTerminal.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
