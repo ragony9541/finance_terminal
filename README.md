@@ -5,6 +5,12 @@
 
 ---
 
+## 사진
+
+<img width="3837" height="2100" alt="Screenshot 2026-12-13 071010" src="https://github.com/user-attachments/assets/052dabac-8cb3-42e0-9d40-5fadb722e0a4" />
+
+---
+
 ## 주요 기능
 
 * **실시간 주가 & 코인 스트리밍 (무료 / API 키 불필요)**
@@ -94,7 +100,3 @@ ctest --test-dir build --output-on-failure
 * 본 프로젝트는 개인적인 주가 조회 및 학습 목적으로 제작되었습니다.
 * 매매/주문 실행 기능은 포함되어 있지 않으며, 표시되는 모든 데이터와 지표·백테스트 결과는 투자 조언이 아닙니다.
 * 시세 및 뉴스 데이터는 Yahoo Finance, Binance, FinancialJuice, SEC EDGAR, FRED의 공개 엔드포인트를 통해 실시간으로 불러옵니다.
-
-## 사진
-
-<img width="3837" height="2100" alt="Screenshot 2026-12-13 071010" src="https://github.com/user-attachments/assets/052dabac-8cb3-42e0-9d40-5fadb722e0a4" />
